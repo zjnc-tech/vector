@@ -10,6 +10,7 @@
     clippy::missing_const_for_fn
 )]
 mod ffi;
+mod lldpad;
 
 use chrono::Utc;
 use std::time::Duration;
@@ -26,11 +27,29 @@ use vrl::value::Kind;
 
 use super::lldp::ffi::LldpError;
 
+/// LLDP daemon implementation used to collect topology data.
+#[configurable_component]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum LldpDaemon {
+    /// Collect data from `lldpd` through `liblldpctl`.
+    #[default]
+    Lldpd,
+
+    /// Collect data from `lldpad` through `liblldp_clif`.
+    Lldpad,
+}
+
 /// Configuration for the `lldp` source.
 #[configurable_component(source("lldp", "Collect lldp data."))]
 #[derive(Clone, Debug, Default)]
 #[serde(deny_unknown_fields)]
 pub struct LldpMetricsConfig {
+    /// The LLDP daemon to query for topology data.
+    #[configurable(derived)]
+    #[serde(default)]
+    pub daemon: LldpDaemon,
+
     /// interface data of lldp.
     #[serde(default = "default_interface_scrape_interval")]
     pub interface_scrape_secs: u64,
@@ -48,12 +67,27 @@ const fn default_link_scrape_interval() -> u64 {
     60
 }
 
+async fn collect_interfaces(daemon: LldpDaemon) -> Result<Vec<ffi::LldpInterface>, LldpError> {
+    match daemon {
+        LldpDaemon::Lldpd => ffi::get_lldp_interfaces_async().await,
+        LldpDaemon::Lldpad => lldpad::get_lldp_interfaces_async().await,
+    }
+}
+
+async fn collect_neighbors(daemon: LldpDaemon) -> Result<Vec<ffi::LldpNeighbor>, LldpError> {
+    match daemon {
+        LldpDaemon::Lldpd => ffi::get_lldp_neighbors_async().await,
+        LldpDaemon::Lldpad => lldpad::get_lldp_neighbors_async().await,
+    }
+}
+
 impl_generate_config_from_default!(LldpMetricsConfig);
 
 #[async_trait::async_trait]
 #[typetag::serde(name = "lldp")]
 impl SourceConfig for LldpMetricsConfig {
     async fn build(&self, cx: SourceContext) -> crate::Result<super::Source> {
+        let daemon = self.daemon;
         let interface_scrape_secs = self.interface_scrape_secs;
         let link_scrape_secs = self.link_scrape_secs;
         let mut interface_out = cx.out.clone();
@@ -68,7 +102,7 @@ impl SourceConfig for LldpMetricsConfig {
             loop {
                 tokio::select! {
                     _ = interface_interval.tick() => {
-                        match ffi::get_lldp_interfaces_async().await {
+                        match collect_interfaces(daemon).await {
                             Ok(interfaces) => {
                                 let interfaces_logs = map_interfaces_to_logs(interfaces);
                                 if interface_out.send_batch(interfaces_logs).await.is_err() {
@@ -88,7 +122,7 @@ impl SourceConfig for LldpMetricsConfig {
                     }
 
                     _ = link_interval.tick() => {
-                        match ffi::get_lldp_neighbors_async().await {
+                        match collect_neighbors(daemon).await {
                             Ok(neighbors) => {
                                 let (interfaces_logs, links_logs) = map_neighbors_to_interface_and_link_logs(neighbors);
                                 if interface_out.send_batch(interfaces_logs).await.is_err() {

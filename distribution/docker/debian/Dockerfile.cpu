@@ -21,6 +21,7 @@ RUN apt-get update \
        tzdata \
        systemd \
        lldpd \
+       lldpad \
        snmp \
        libsnmp-dev \
        liblldpctl-dev \

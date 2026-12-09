@@ -15,6 +15,7 @@ pub enum LldpError {
     NullPointer(&'static str),
     ThreadJoinFailed,
     LibraryNotAvailable(String),
+    CommandFailed(String),
 }
 
 impl fmt::Display for LldpError {
@@ -27,6 +28,7 @@ impl fmt::Display for LldpError {
             LldpError::NullPointer(ctx) => write!(f, "Null pointer encountered in: {}", ctx),
             LldpError::ThreadJoinFailed => write!(f, "Blocking thread error"),
             LldpError::LibraryNotAvailable(msg) => write!(f, "LLDP library not available: {}", msg),
+            LldpError::CommandFailed(msg) => write!(f, "LLDP command failed: {}", msg),
         }
     }
 }

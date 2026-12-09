@@ -1,0 +1,1 @@
+Add support for collecting LLDP topology data from the `lldpad` daemon. The daemon implementation can be selected through the new `daemon` option of the `lldp` source (`lldpd` by default, or `lldpad`).

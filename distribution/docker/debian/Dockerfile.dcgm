@@ -23,6 +23,7 @@ RUN apt-get update && \
       gnupg \
       curl \
       liblldpctl-dev \
+      lldpad \
       systemd && \
     rm -rf /var/lib/apt/lists/*
 

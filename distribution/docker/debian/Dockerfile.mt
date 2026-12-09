@@ -19,6 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     tzdata \
     systemd \
     liblldpctl-dev \
+    lldpad \
     procps \
     kmod \
     pciutils \
