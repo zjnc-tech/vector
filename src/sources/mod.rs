@@ -1,6 +1,9 @@
 #![allow(missing_docs)]
 use snafu::Snafu;
 
+#[cfg(any(feature = "sources-lldp", feature = "sources-snmp"))]
+pub(crate) mod device_role;
+
 #[cfg(feature = "sources-amqp")]
 pub mod amqp;
 #[cfg(feature = "sources-apache_metrics")]

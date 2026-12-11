@@ -26,6 +26,7 @@ use vector_lib::{config::DataType, schema};
 use vrl::value::Kind;
 
 use super::lldp::ffi::LldpError;
+use crate::sources::device_role::device_role;
 
 /// LLDP daemon implementation used to collect topology data.
 #[configurable_component]
@@ -236,18 +237,6 @@ fn normalize_port_name(port: &str) -> String {
     port.to_string()
 }
 
-fn device_role(name: &str) -> &'static str {
-    let name = name.to_ascii_uppercase();
-
-    if name.contains("RASW") || name.contains("EHSW ") || name.contains("LEAF") {
-        "leaf"
-    } else if name.contains("RDSW") || name.contains("EDSW ") || name.contains("SPINE") {
-        "spine"
-    } else {
-        "node"
-    }
-}
-
 pub fn map_interfaces_to_logs(interfaces: Vec<ffi::LldpInterface>) -> Vec<LogEvent> {
     let now = Utc::now();
     let mut logs = Vec::new();
@@ -317,21 +306,4 @@ pub fn map_neighbors_to_interface_and_link_logs(
     }
 
     (interface_logs, link_logs)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::device_role;
-
-    #[test]
-    fn classifies_device_roles() {
-        assert_eq!(device_role("RASW-01"), "leaf");
-        assert_eq!(device_role("ehsw 01"), "leaf");
-        assert_eq!(device_role("leaf-switch-01"), "leaf");
-        assert_eq!(device_role("RDSW-01"), "spine");
-        assert_eq!(device_role("EDSW 01"), "spine");
-        assert_eq!(device_role("spine-01"), "spine");
-        assert_eq!(device_role("node06"), "node");
-        assert_eq!(device_role("gpu-node-01"), "node");
-    }
 }

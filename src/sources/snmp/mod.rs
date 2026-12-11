@@ -2,6 +2,7 @@
 use crate::{
     config::{SourceConfig, SourceContext, SourceOutput},
     event::{LogEvent, Value},
+    sources::device_role::device_role,
 };
 use chrono::Utc;
 use std::{collections::HashMap, time::Duration};
@@ -652,17 +653,6 @@ fn normalize_oid(oid: &str) -> String {
 fn normalize_port_name(port: &str) -> String {
     // 直接返回原始端口名称，不做任何处理
     port.to_string()
-}
-
-fn device_role(name: &str) -> &'static str {
-    let n = name.to_ascii_uppercase();
-    if n.contains("RASW") || n.contains("EHSW ") || n.contains("LEAF") {
-        "leaf"
-    } else if n.contains("RDSW") || n.contains("EDSW ") || n.contains("SPINE") {
-        "spine"
-    } else {
-        "node"
-    }
 }
 
 fn neighbors_to_logs(
